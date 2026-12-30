@@ -1,7 +1,10 @@
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 function readJsonBody(req: IncomingMessage): Promise<Record<string, unknown>> {
   return new Promise((resolve) => {
@@ -43,10 +46,6 @@ function riderDevAuthMock(): Plugin {
     apply: "serve",
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
-        if (process.env.VITE_DEV_AUTH_MOCK !== "on") {
-          next();
-          return;
-        }
         const url = req.url?.split("?")[0] ?? "";
         if (!url.startsWith("/api/v2/rider")) {
           next();
@@ -139,26 +138,43 @@ function riderDevAuthMock(): Plugin {
   };
 }
 
-export default defineConfig({
-  plugins: [react(), riderDevAuthMock()],
-  resolve: {
-    alias: {
-      "@": path.resolve(__dirname, "src"),
-    },
-  },
-  server: {
-    port: 5175,
-    strictPort: true,
-    proxy: {
-      "/api": {
-        target: process.env.RIDER_API_TARGET ?? "http://127.0.0.1:3000",
-        changeOrigin: false,
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, __dirname, "");
+
+  const apiTarget =
+    process.env.RIDER_API_TARGET?.trim() ||
+    env.RIDER_API_TARGET?.trim() ||
+    "http://127.0.0.1:3000";
+
+  const mockSetting =
+    process.env.VITE_DEV_AUTH_MOCK?.trim() ||
+    env.VITE_DEV_AUTH_MOCK?.trim() ||
+    "off";
+
+  const enableDevMock = mode !== "production" && mockSetting === "on";
+
+  return {
+    plugins: enableDevMock ? [react(), riderDevAuthMock()] : [react()],
+    resolve: {
+      alias: {
+        "@": path.resolve(__dirname, "src"),
       },
-      "/socket.io": {
-        target: process.env.RIDER_API_TARGET ?? "http://127.0.0.1:3000",
-        changeOrigin: false,
-        ws: true,
+    },
+    server: {
+      host: "localhost",
+      port: 5175,
+      strictPort: true,
+      proxy: {
+        "/api": {
+          target: apiTarget,
+          changeOrigin: false,
+        },
+        "/socket.io": {
+          target: apiTarget,
+          changeOrigin: false,
+          ws: true,
+        },
       },
     },
-  },
+  };
 });
