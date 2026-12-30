@@ -1,32 +1,49 @@
 # Amicure Pharma — Delivery Partner Portal
 
-The **Amicure Pharma Delivery Partner Portal** is a mobile-first Progressive Web App (PWA) for verified hyperlocal pharmacy delivery partners (`rider` role). It shares the Amicure Pharma design system (Light & Dark modes) and integrates with the shared Amicure Pharma backend.
+Hyperlocal medicine ordering and delivery platform — **Delivery Partner (Rider) Portal**.
 
-## Features
+## Requirements
 
-- **Onboarding & Authentication:** Mobile OTP sign-in, rotating session management, and KYC document submission (`pending`, `approved`, `suspended` states).
-- **Availability & Dispatch:** Online/offline duty toggle, 45-second delivery offer acceptance/rejection, and atomic assignment locking.
-- **Verified Fulfilment & Custody:** Ordered pharmacy pickup verification, 6-digit customer handover OTP, server-verified prescription readiness gates (`READY_FOR_PICKUP`, `ON_HOLD`), and immutable COD cash ledger tracking.
-- **Delegated Community & Lab Logistics (V4):** Feature-flagged support (`FLAG_V4_COMMUNITY_TASKS`, disabled by default) for sealed NGO pickups and qualified lab courier transport with strict data minimization.
-- **PWA & Theme Support:** Installable manifest, offline-safe service worker (excluding API/socket routes), and 3-way Light / Dark / System appearance switcher.
+- **Node.js**: `>= 22.13.0`
+- **npm**: `>= 9.0.0`
 
-## Tech Stack
-
-- **Frontend:** React 18, TypeScript, Vite, Tailwind CSS, Zustand, React Router, Lucide Icons
-- **Backend Integration:** Shared Express.js / TypeScript API (`/api/v2/rider`)
-
-## Local Development
+## Installation
 
 ```bash
-npm install
+npm ci
+```
+
+## Development
+
+```bash
 npm run dev
 ```
 
-The development server runs at `http://localhost:5175` and proxies `/api` and `/socket.io` requests to the shared backend.
+- **Development port**: `5175` (`http://localhost:5175`)
+- **API & WebSocket proxy**: `/api` and `/socket.io` -> `RIDER_API_TARGET` (default: `http://127.0.0.1:3000`)
 
-## Build & Typecheck
+## Production Build & Typecheck
 
 ```bash
 npm run typecheck
 npm run build
 ```
+
+- **Build output directory**: `dist`
+
+## Environment Variables
+
+Copy `.env.example` to `.env` or set in your shell (Vite reads `process.env` in `vite.config.ts`):
+
+- `RIDER_API_TARGET` — Backend rider API target (default: `http://127.0.0.1:3000`)
+- `VITE_DEV_AUTH_MOCK` — Set to `on` only to enable the development-only auth mock middleware (default: `off`, real backend auth)
+
+## Authentication & Backend
+
+- Real backend authentication (`/api/v2/rider`) is enabled by default.
+- Production builds never include mock authentication.
+
+## Troubleshooting
+
+- **Port 5175 in use**: `strictPort: true` is enabled; free port `5175` before starting `npm run dev`.
+- **API connection refused**: Ensure the centralized Amicure backend is running on `RIDER_API_TARGET` (`http://127.0.0.1:3000`).
